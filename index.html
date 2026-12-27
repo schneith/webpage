@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+</head>
+<body>
+<input type="password" id="i" autofocus autocomplete="off">
+<pre id="o"></pre>
+<script>
+const n = 1003883
+const s = "9f4ffa5e19c1778ebad833ddb20ab897c22172f3cd044852e0e9641d70474b7f"
+const v = "ad9e31e0ae0ecda75b9263826fa578da"
+const c = "a73ddf6bb0aa2befdfe18c207cdc70e06b0c9bda8351e874b7400c2f74a4c642584e77fcfd5972327599703e99d9a894d9ea1e3f7f03c432b3d1fd8f1a3f8aad6ce56334035c6d08945d3ecac8b84db638fbd3f4b33218e1ed3e8371eff4392496975e04a0067a991c7d6fec2f82f8d4"
+
+function bytes(hex) {
+  return Uint8Array.from(hex.match(/../g), (pair) => parseInt(pair, 16))
+}
+
+async function open(input) {
+  const raw = await crypto.subtle.importKey("raw", new TextEncoder().encode(input), "PBKDF2", false, ["deriveKey"])
+  const key = await crypto.subtle.deriveKey(
+    {name: "PBKDF2", salt: bytes(s), iterations: n, hash: "SHA-256"},
+    raw, {name: "AES-GCM", length: 256}, false, ["decrypt"])
+  const padded = new Uint8Array(await crypto.subtle.decrypt({name: "AES-GCM", iv: bytes(v)}, key, bytes(c)))
+  return new TextDecoder().decode(padded.slice(0, padded.length - padded[padded.length - 1]))
+}
+
+document.getElementById("i").addEventListener("keydown", async (event) => {
+  if (event.key !== "Enter") return
+  const out = document.getElementById("o")
+  out.textContent = "..."
+  try {
+    out.textContent = await open(event.target.value)
+  } catch (err) {
+    out.textContent = "-"
+  }
+})
+</script>
+</body>
+</html>
